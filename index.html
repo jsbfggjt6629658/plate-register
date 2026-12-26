@@ -190,8 +190,8 @@
   </div>
   <div class="plate-box">
     <div class="plate-prefix" id="platePrefix">苏</div>
-    <input id="plateTail" type="text" inputmode="latin" autocomplete="off"
-           autocapitalize="characters" spellcheck="false" maxlength="7"
+    <input id="plateTail" type="text" inputmode="latin" lang="en" autocomplete="off"
+           autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="7"
            placeholder="输入后 6～7 位，如 CDH8627">
   </div>
   <p class="hint">蓝牌共 7 位（如 苏CDH862）、新能源绿牌共 8 位（如 苏CDH8627），自动转大写</p>
@@ -248,9 +248,17 @@ PROVINCES.forEach(function (p) {
 provSelect.value = selectedProv;
 provSelect.onchange = function () { setProvince(provSelect.value); };
 
-tailEl.addEventListener('input', function () {
+/* 输入法组字期间不能改写输入框，否则手机中文输入法会把一个字母重复塞进来 */
+var composing = false;
+function cleanTail() {
   var cleaned = tailEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
   if (tailEl.value !== cleaned) tailEl.value = cleaned;
+}
+tailEl.addEventListener('compositionstart', function () { composing = true; });
+tailEl.addEventListener('compositionend', function () { composing = false; cleanTail(); });
+tailEl.addEventListener('input', function () {
+  if (composing) return;
+  cleanTail();
 });
 
 function showMsg(text, ok) {
