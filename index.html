@@ -1,1 +1,316 @@
-<h1>车牌登记</h1>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>访客车辆登记</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #6b7787;
+    --line: #e3e8ee;
+    --brand: #1d5fd6;
+    --brand-dark: #174db0;
+    --brand-soft: #eaf1ff;
+    --ok: #0f8a5f;
+    --err: #d23838;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 14px 40px;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 20px 22px;
+    box-shadow: 0 6px 24px rgba(20, 40, 70, .06);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    letter-spacing: .5px;
+  }
+  .sub {
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .provinces {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .provinces::-webkit-scrollbar { display: none; }
+  .prov {
+    flex: 0 0 auto;
+    min-width: 42px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fafbfc;
+    color: var(--ink);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .prov.active {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-weight: 700;
+  }
+  .more-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .more-row select {
+    flex: 1;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fafbfc;
+    color: var(--ink);
+    font-size: 14px;
+    padding: 0 10px;
+  }
+  .plate-box {
+    display: flex;
+    align-items: center;
+    height: 62px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fbfcfe;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .plate-box:focus-within { border-color: var(--brand); }
+  .plate-prefix {
+    flex: 0 0 auto;
+    min-width: 56px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    font-size: 26px;
+    font-weight: 700;
+    border-right: 1px solid #d6e3ff;
+  }
+  #plateTail {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    padding: 0 12px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--ink);
+    text-transform: uppercase;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #plateTail::placeholder { color: #b9c3d0; font-weight: 400; letter-spacing: 1px; font-size: 18px; }
+  .hint {
+    margin: 8px 0 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  button.submit {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.submit:active { background: var(--brand-dark); }
+  button.submit:disabled { opacity: .6; cursor: default; }
+  .msg {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    display: none;
+  }
+  .msg.show { display: block; }
+  .msg.ok { background: #e9f7f1; color: var(--ok); }
+  .msg.err { background: #fdeeee; color: var(--err); }
+  .note {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>访客车辆登记</h1>
+  <p class="sub">填写车牌号，经确认后生效，有效期 3 天</p>
+
+  <label for="plateTail">车牌号</label>
+  <div class="provinces" id="provinces"></div>
+  <div class="more-row">
+    <span>其他省份</span>
+    <select id="provSelect" aria-label="选择省份简称"></select>
+  </div>
+  <div class="plate-box">
+    <div class="plate-prefix" id="platePrefix">苏</div>
+    <input id="plateTail" type="text" inputmode="latin" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" maxlength="7"
+           placeholder="输入后 6～7 位，如 CDH8627">
+  </div>
+  <p class="hint">蓝牌共 7 位（如 苏CDH862）、新能源绿牌共 8 位（如 苏CDH8627），自动转大写</p>
+
+  <button class="submit" id="submitBtn" type="button">提交登记</button>
+  <div class="msg" id="msg"></div>
+
+  <div class="note">
+    请勿填写已登记车辆；提交后如长时间未生效，请联系门卫或管理员核实。
+  </div>
+</div>
+
+<script>
+/* 第 2 步公网通道：FormSubmit 激活邮件分配的随机标识（不暴露邮箱地址） */
+var CONFIG = { submitUrl: 'https://formsubmit.co/b7fde4879731427dd782b8217a07feb' };
+
+var PROVINCES = ['苏','沪','浙','鲁','皖','豫','京','津','冀','粤','闽','赣','鄂','湘','川','渝',
+                 '陕','晋','辽','吉','黑','桂','云','贵','琼','甘','青','宁','蒙','新','藏'];
+var COMMON = ['苏','沪','浙','鲁','皖','豫','京','粤'];
+var selectedProv = '苏';
+
+var provBox = document.getElementById('provinces');
+var provSelect = document.getElementById('provSelect');
+var prefixEl = document.getElementById('platePrefix');
+var tailEl = document.getElementById('plateTail');
+var btn = document.getElementById('submitBtn');
+var msg = document.getElementById('msg');
+
+function setProvince(p) {
+  selectedProv = p;
+  prefixEl.textContent = p;
+  provSelect.value = p;
+  var chips = provBox.querySelectorAll('.prov');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].className = chips[i].textContent === p ? 'prov active' : 'prov';
+  }
+}
+
+COMMON.forEach(function (p) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'prov' + (p === selectedProv ? ' active' : '');
+  b.textContent = p;
+  b.onclick = function () { setProvince(p); tailEl.focus(); };
+  provBox.appendChild(b);
+});
+
+PROVINCES.forEach(function (p) {
+  var o = document.createElement('option');
+  o.value = p;
+  o.textContent = p;
+  provSelect.appendChild(o);
+});
+provSelect.value = selectedProv;
+provSelect.onchange = function () { setProvince(provSelect.value); };
+
+tailEl.addEventListener('input', function () {
+  var cleaned = tailEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+  if (tailEl.value !== cleaned) tailEl.value = cleaned;
+});
+
+function showMsg(text, ok) {
+  msg.textContent = text;
+  msg.className = 'msg show ' + (ok ? 'ok' : 'err');
+}
+
+function currentPlate() {
+  return selectedProv + tailEl.value.toUpperCase();
+}
+
+btn.onclick = function () {
+  var tail = tailEl.value.toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{5,6}$/.test(tail)) {
+    showMsg('请填写完整车牌，后 6 位（蓝牌）或 7 位（新能源绿牌），第 2 位为字母', false);
+    tailEl.focus();
+    return;
+  }
+  if (!CONFIG.submitUrl) {
+    showMsg('提交通道还在配置中，暂不能登记，请稍后再试', false);
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '提交中…';
+  msg.className = 'msg';
+  var payload = new URLSearchParams({
+    plate: currentPlate(),
+    time: new Date().toISOString(),
+    _subject: '访客车牌登记'
+  });
+  fetch(CONFIG.submitUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: payload.toString()
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text().then(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt); } catch (e) {}
+      if (d && (d.ok === false || String(d.success).toLowerCase() === 'false')) {
+        throw new Error('form rejected');
+      }
+      if (txt.indexOf('FormSubmit | Easy to use form backend') >= 0) {
+        throw new Error('form not activated');
+      }
+    });
+  }).then(function () {
+    showMsg('已提交：' + currentPlate() + '，请等待确认', true);
+    tailEl.value = '';
+  }).catch(function () {
+    showMsg('提交失败，请检查网络后重试', false);
+  }).finally(function () {
+    btn.disabled = false;
+    btn.textContent = '提交登记';
+  });
+};
+
+tailEl.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') btn.click();
+});
+</script>
+</body>
+</html>
