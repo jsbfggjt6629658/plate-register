@@ -191,7 +191,7 @@
   <div class="plate-box">
     <div class="plate-prefix" id="platePrefix">苏</div>
     <input id="plateTail" type="text" inputmode="latin" lang="en" autocomplete="off"
-           autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="7"
+           autocapitalize="off" autocorrect="off" spellcheck="false"
            placeholder="输入后 6～7 位，如 CDH8627">
   </div>
   <p class="hint">蓝牌共 7 位（如 苏CDH862）、新能源绿牌共 8 位（如 苏CDH8627），自动转大写</p>
@@ -248,18 +248,15 @@ PROVINCES.forEach(function (p) {
 provSelect.value = selectedProv;
 provSelect.onchange = function () { setProvince(provSelect.value); };
 
-/* 输入法组字期间不能改写输入框，否则手机中文输入法会把一个字母重复塞进来 */
-var composing = false;
+/* 苹果自带输入法（以及中文输入法）在输入过程中改写输入框会把一个字母重复塞进来，
+   所以输入时一律不动输入内容，只在离开输入框 / 提交时统一清洗、转大写、截断 */
 function cleanTail() {
   var cleaned = tailEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
   if (tailEl.value !== cleaned) tailEl.value = cleaned;
+  return cleaned;
 }
-tailEl.addEventListener('compositionstart', function () { composing = true; });
-tailEl.addEventListener('compositionend', function () { composing = false; cleanTail(); });
-tailEl.addEventListener('input', function () {
-  if (composing) return;
-  cleanTail();
-});
+tailEl.addEventListener('blur', cleanTail);
+tailEl.addEventListener('change', cleanTail);
 
 function showMsg(text, ok) {
   msg.textContent = text;
@@ -271,7 +268,7 @@ function currentPlate() {
 }
 
 btn.onclick = function () {
-  var tail = tailEl.value.toUpperCase();
+  var tail = cleanTail();
   if (!/^[A-Z][A-Z0-9]{5,6}$/.test(tail)) {
     showMsg('请填写完整车牌，后 6 位（蓝牌）或 7 位（新能源绿牌），第 2 位为字母', false);
     tailEl.focus();
