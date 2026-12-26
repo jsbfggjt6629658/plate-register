@@ -206,7 +206,7 @@
 
 <script>
 /* 第 2 步公网通道：FormSubmit 激活邮件分配的随机标识（不暴露邮箱地址） */
-var CONFIG = { submitUrl: 'https://formsubmit.co/b7fde4879731427dd782b8217a07feb' };
+var CONFIG = { submitUrl: 'https://formsubmit.co/b7fde4879731427dd782b8217a07febf' };
 
 var PROVINCES = ['苏','沪','浙','鲁','皖','豫','京','津','冀','粤','闽','赣','鄂','湘','川','渝',
                  '陕','晋','辽','吉','黑','桂','云','贵','琼','甘','青','宁','蒙','新','藏'];
@@ -284,7 +284,8 @@ btn.onclick = function () {
   var payload = new URLSearchParams({
     plate: currentPlate(),
     time: new Date().toISOString(),
-    _subject: '访客车牌登记'
+    _subject: '访客车牌登记',
+    _captcha: 'false'
   });
   fetch(CONFIG.submitUrl, {
     method: 'POST',
@@ -298,15 +299,26 @@ btn.onclick = function () {
       if (d && (d.ok === false || String(d.success).toLowerCase() === 'false')) {
         throw new Error('form rejected');
       }
-      if (txt.indexOf('FormSubmit | Easy to use form backend') >= 0) {
-        throw new Error('form not activated');
+      var plain = txt.replace(/<[^>]+>/g, ' ');
+      if (plain.indexOf('The form was submitted successfully') >= 0) return;
+      if (plain.indexOf('is not formatted correctly') >= 0 || plain.indexOf('not activated') >= 0) {
+        throw new Error('form endpoint rejected');
       }
+      if (plain.indexOf('Almost There') >= 0 || plain.indexOf('fight spam') >= 0) {
+        throw new Error('form needs captcha check');
+      }
+      throw new Error('unexpected response');
     });
   }).then(function () {
     showMsg('已提交：' + currentPlate() + '，请等待确认', true);
     tailEl.value = '';
-  }).catch(function () {
-    showMsg('提交失败，请检查网络后重试', false);
+  }).catch(function (err) {
+    var m = err && err.message;
+    if (m === 'form rejected' || m === 'form endpoint rejected' || m === 'form needs captcha check' || m === 'unexpected response') {
+      showMsg('提交未成功（' + m + '），请稍后再试或联系管理员', false);
+    } else {
+      showMsg('提交失败，请检查网络后重试', false);
+    }
   }).finally(function () {
     btn.disabled = false;
     btn.textContent = '提交登记';
