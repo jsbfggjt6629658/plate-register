@@ -201,6 +201,7 @@
 
   <div class="note">
     请勿填写已登记车辆；提交后如长时间未生效，请联系门卫或管理员核实。
+    <div style="margin-top:6px;color:#9aa6b5">版本 2026-12-26 16:26</div>
   </div>
 </div>
 
@@ -287,10 +288,13 @@ btn.onclick = function () {
     _subject: '访客车牌登记',
     _captcha: 'false'
   });
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
   fetch(CONFIG.submitUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: payload.toString()
+    body: payload.toString(),
+    signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.text().then(function (txt) {
@@ -317,9 +321,11 @@ btn.onclick = function () {
     if (m === 'form rejected' || m === 'form endpoint rejected' || m === 'form needs captcha check' || m === 'unexpected response') {
       showMsg('提交未成功（' + m + '），请稍后再试或联系管理员', false);
     } else {
-      showMsg('提交失败，请检查网络后重试', false);
+      var detail = (err && err.name === 'AbortError') ? '连接超时' : (m || '网络错误');
+      showMsg('提交失败：' + detail + '，请检查网络后重试', false);
     }
   }).finally(function () {
+    if (timer) clearTimeout(timer);
     btn.disabled = false;
     btn.textContent = '提交登记';
   });
